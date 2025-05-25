@@ -1,0 +1,56 @@
+﻿@model List<CarritoItem>
+@using System.Linq;
+@using Sistema_de_Gestión_Ferreteria_Juanito.Models
+
+@{
+    int userId = (int)Session["UserId"];
+    string userNombre = (string)Session["UserNombre"];
+}
+
+<center><h2>Carrito de Compras</h2></center>
+<br />
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Cantidad</th>
+            <th>Precio</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Producto.Nombre</td>
+                <td>@item.CantidadProducto</td>
+                <td>@(item.Producto.Precio * item.CantidadProducto)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h3>Total: @(Model.Sum(i => i.Producto.Precio * i.CantidadProducto))</h3>
+
+@using (Html.BeginForm("Comprar", "Carrito", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div class="container">
+        <label>Nombre del Cliente</label>
+        <input type="text" name="nombreCliente" value="@userNombre" disabled="disabled" class="form-control" />
+        <br />
+
+        <label>Tipo de Pago</label>
+        <select name="tipoPago" class="form-control" required>
+            <option value="">-- Seleccione una opción --</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+        </select>
+        <br />
+
+        <input type="hidden" name="userId" value="@userId" />
+        <input type="hidden" name="total" value="@(Model.Sum(i => i.Producto.Precio * i.CantidadProducto))" />
+
+        <button type="submit" class="btn btn-secondary">Realizar Compra</button>
+        @Html.ActionLink("Seguir Comprando -->", "Index", null, new { @class = "btn btn-primary", title = "Regresar al carrito" })
+    </div>
+}

@@ -1,0 +1,47 @@
+﻿@model Sistema_de_Gestión_Ferreteria_Juanito.Models.Compra
+
+@{
+    ViewBag.Title = "Histórico de Compras";
+}
+
+<div class="container mt-5">
+    <h2 class="text-center text-primary fw-bold mb-4">📋 Histórico de Compras</h2>
+
+    @if (Model.Compras != null && Model.Compras.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped shadow-sm">
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th>#</th>
+                        <th>Nro Productos</th>
+                        <th>Tipo de Pago</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Compras.Count; i++)
+                    {
+                        var compra = Model.Compras[i];
+                        <tr class="text-center align-middle">
+                            <td>@(i + 1)</td>
+                            <td>@compra.NumProductos</td>
+                            <td>@compra.TipoPago</td>
+                            <td class="fw-bold text-success">@compra.Total.ToString("F2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center" role="alert">
+            No se encontraron compras registradas.
+        </div>
+    }
+
+    <div class="text-center mt-4">
+        <a href="@Url.Action("Index", "Carrito")" class="btn btn-outline-primary">🛒 Seguir Comprando</a>
+    </div>
+</div>

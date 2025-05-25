@@ -1,0 +1,33 @@
+﻿@model Sistema_de_Gestión_Ferreteria_Juanito.Models.Producto
+
+<div class="container d-flex justify-content-center align-items-center min-vh-100">
+    <div class="card shadow p-4 w-100" style="max-width: 600px;">
+        <h3 class="text-center text-danger mb-4">¿Está seguro que desea eliminar este producto?</h3>
+        <hr />
+
+        <dl class="row">
+            <dt class="col-sm-4"> @Html.DisplayNameFor(model => model.Nombre) </dt>
+            <dd class="col-sm-8"> @Html.DisplayFor(model => model.Nombre) </dd>
+
+            <dt class="col-sm-4"> @Html.DisplayNameFor(model => model.Descripcion) </dt>
+            <dd class="col-sm-8"> @Html.DisplayFor(model => model.Descripcion) </dd>
+
+            <dt class="col-sm-4"> @Html.DisplayNameFor(model => model.Precio) </dt>
+            <dd class="col-sm-8"> @Html.DisplayFor(model => model.Precio) </dd>
+
+            <dt class="col-sm-4"> @Html.DisplayNameFor(model => model.Stock) </dt>
+            <dd class="col-sm-8"> @Html.DisplayFor(model => model.Stock) </dd>
+        </dl>
+
+        @using (Html.BeginForm("DeleteConfirmed", "Producto", new { id = Model.Id }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="text-center mt-4">
+                <input type="submit" value="Eliminar" class="btn btn-danger me-2" />
+                @Html.ActionLink("Atrás", "Index", null, new { @class = "btn btn-secondary", title = "Regresar" })
+            </div>
+        }
+    </div>
+</div>
+    

@@ -1,0 +1,54 @@
+﻿@model Sistema_de_Gestión_Ferreteria_Juanito.Models.Usuario
+
+@{
+    ViewBag.Title = "Usuarios";
+}
+
+<div class="container mt-5" style="max-width: 900px;">
+    <h2 class="text-center mb-4">Usuarios</h2>
+
+    <div class="d-flex justify-content-end mb-3">
+        <a class="btn btn-primary" title="Crear nuevo usuario" href="/Usuario/Create/">+ Nuevo Usuario</a>
+    </div>
+
+    @{
+        var mensaje = TempData["Mensaje"] as string;
+    }
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @mensaje
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <table id="usrtable" class="table table-striped table-hover table-bordered">
+        <thead class="table-dark text-center">
+            <tr>
+                <th hidden>ID</th>
+                <th>Correo</th>
+                <th>Nombre</th>
+                <th>Apellido</th>
+                <th>Rol</th>
+                <th style="width: 160px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Usuarios)
+            {
+                <tr class="text-center align-middle">
+                    <td hidden>@user.Id</td>
+                    <td>@user.Correo</td>
+                    <td>@user.Nombre</td>
+                    <td>@user.Apellido</td>
+                    <td>@user.IdRol</td>
+                    <td>
+                        <a class="btn btn-sm btn-success me-2" href="/Usuario/Edit/@user.Id">Editar</a>
+                        <a class="btn btn-sm btn-danger" href="/Usuario/Delete/@user.Id" onclick="return confirm('¿Estás seguro de eliminar este usuario?');" title="Eliminar">Eliminar</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

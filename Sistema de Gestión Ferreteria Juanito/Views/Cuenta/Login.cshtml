@@ -1,0 +1,84 @@
+﻿@model Sistema_de_Gestión_Ferreteria_Juanito.Models.Usuario
+
+@{
+    ViewBag.Title = "Login";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+<style>
+    body, html {
+        height: 100%;
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+        background: url('https://aceroselectroforjados.com/wp-content/uploads/2023/03/equipo-de-seguridad-para-construccion.jpg') no-repeat center center fixed;
+        background-size: 100% auto; /* La imagen ocupará el 50% del ancho y el alto será automático */
+        position: relative;
+    }
+
+    /* Overlay semitransparente para uniformar la imagen */
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0, 0, 0, 0.4); /* oscurece la imagen */
+        z-index: 0;
+    }
+
+    .login-container {
+        max-width: 400px;
+        margin: 80px auto;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        position: relative;
+        z-index: 1; /* encima del overlay */
+    }
+
+    .login-title {
+        text-align: center;
+        margin-bottom: 20px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .form-control {
+        border-radius: 10px;
+    }
+
+    .btn-login {
+        width: 100%;
+        border-radius: 10px;
+    }
+
+    .error-message {
+        color: red;
+        text-align: center;
+        margin-top: 10px;
+    }
+</style>
+
+<div class="login-container">
+    <h2 class="login-title">Iniciar Sesión</h2>
+
+    <form method="post" action="@Url.Action("Login", "Cuenta")">
+        <div class="mb-3">
+            <label for="username" class="form-label">Correo:</label>
+            <input type="text" id="username" name="Correo" class="form-control" placeholder="Ej: usuario@correo.com" required />
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Contraseña:</label>
+            <input type="password" id="password" name="Clave" class="form-control" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-login">Ingresar</button>
+    </form>
+
+    @if (ViewBag.Message != null)
+    {
+        <div class="error-message">@ViewBag.Message</div>
+    }
+</div>
