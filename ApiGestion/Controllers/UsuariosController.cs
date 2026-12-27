@@ -1,146 +1,149 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Entity;
-using System.Data.Entity.Infrastructure;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
+using System.Web.Helpers;
 using System.Web.Http;
 using System.Web.Http.Description;
 using ApiGestion.Models;
 
 namespace ApiGestion.Controllers
 {
-    public class UsuariosController : ApiController
+    /// <summary>
+    /// Las claves se guardan con Crypto.HashPassword (PBKDF2 con sal) y nunca salen de la API:
+    /// las respuestas usan <see cref="UsuarioPublico"/>, que no tiene ese dato.
+    /// </summary>
+    public class UsuariosController : ControladorBase
     {
-        private BDGestionFJ db = new BDGestionFJ();
+        // Hash de una clave al azar. Se compara también cuando el correo no existe,
+        // para que el tiempo de respuesta no delate qué correos tienen cuenta.
+        private static readonly string HashDeRelleno = Crypto.HashPassword(Crypto.GenerateSalt());
 
         // GET: api/Usuarios
-        public IQueryable<Usuario> GetUsuario()
+        public IEnumerable<UsuarioPublico> GetUsuarios()
         {
-            return db.Usuario;
+            return db.Usuario.OrderBy(u => u.Nombre).ToList().Select(u => new UsuarioPublico(u));
         }
 
         // GET: api/Usuarios/5
-        [ResponseType(typeof(Usuario))]
+        [ResponseType(typeof(UsuarioPublico))]
         public IHttpActionResult GetUsuario(int id)
         {
-            Usuario usuario = db.Usuario.Find(id);
+            var usuario = db.Usuario.Find(id);
             if (usuario == null)
             {
                 return NotFound();
             }
 
-            return Ok(usuario);
+            return Ok(new UsuarioPublico(usuario));
         }
 
-        [HttpGet]
-        //[Route("api/Usuarios")]
-        [ResponseType(typeof(Usuario))]
-        public IHttpActionResult GetUsuarioRut([FromUri] string correo, [FromUri] string clave)
+        // POST: api/Usuarios/Login
+        // Por POST: en una dirección, la clave quedaría en los registros del servidor.
+        [HttpPost]
+        [Route("api/Usuarios/Login")]
+        [ResponseType(typeof(UsuarioPublico))]
+        public IHttpActionResult Login(Credenciales credenciales)
         {
-            Usuario usuario = db.Usuario.Where(e => e.Correo == correo && e.Clave == clave).FirstOrDefault();
-            if (usuario == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(usuario);
-        }
-
-        // PUT: api/Usuarios/5
-        [ResponseType(typeof(void))]
-        public IHttpActionResult PutUsuario(int id, Usuario usuario)
-        {
-            if (!ModelState.IsValid)
+            if (credenciales == null || !ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            if (id != usuario.Id)
+            var usuario = db.Usuario.FirstOrDefault(u => u.Correo == credenciales.Correo);
+            var correcta = Crypto.VerifyHashedPassword(usuario?.Clave ?? HashDeRelleno, credenciales.Clave);
+            if (usuario == null || !correcta)
             {
-                return BadRequest();
+                return NotFound();
             }
 
-            db.Entry(usuario).State = EntityState.Modified;
+            return Ok(new UsuarioPublico(usuario));
+        }
 
-            try
+        // POST: api/Usuarios
+        [ResponseType(typeof(UsuarioPublico))]
+        public IHttpActionResult PostUsuario(DatosDeUsuario datos)
+        {
+            if (datos != null && string.IsNullOrEmpty(datos.Clave))
             {
-                db.SaveChanges();
+                ModelState.AddModelError("Clave", "La clave es obligatoria.");
             }
-            catch (DbUpdateConcurrencyException)
+            if (datos == null || !ModelState.IsValid)
             {
-                if (!UsuarioExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                return BadRequest(ModelState);
             }
+
+            var problema = Revisar(datos, 0);
+            if (problema != null)
+            {
+                return Conflicto(problema);
+            }
+
+            var usuario = new Usuario();
+            Copiar(datos, usuario);
+            db.Usuario.Add(usuario);
+            db.SaveChanges();
+
+            return CreatedAtRoute("DefaultApi", new { id = usuario.Id }, new UsuarioPublico(usuario));
+        }
+
+        // PUT: api/Usuarios/5
+        // Sin clave, conserva la que ya tenía.
+        [ResponseType(typeof(void))]
+        public IHttpActionResult PutUsuario(int id, DatosDeUsuario datos)
+        {
+            if (datos == null || !ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var usuario = db.Usuario.Find(id);
+            if (usuario == null)
+            {
+                return NotFound();
+            }
+
+            var problema = Revisar(datos, id);
+            if (problema != null)
+            {
+                return Conflicto(problema);
+            }
+
+            Copiar(datos, usuario);
+            db.SaveChanges();
 
             return StatusCode(HttpStatusCode.NoContent);
         }
 
-        // POST: api/Usuarios
-        [ResponseType(typeof(Usuario))]
-        public IHttpActionResult PostUsuario(Usuario usuario)
-        {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
-            //Verificar si el usuario ya existe
-            var existeUsuario = db.Usuario.Any(u => u.Correo == usuario.Correo);
-            if (existeUsuario) 
-            {
-                return Conflict();
-            }   
-
-            //Verificar si el rol es correcto
-            var existeRol = db.Rol.Any(u => u.Id == usuario.IdRol);
-            if (!existeRol)
-            {
-                return Conflict();
-            }
-
-            db.Usuario.Add(usuario);
-            db.SaveChanges();
-
-            return CreatedAtRoute("DefaultApi", new { id = usuario.Id }, usuario);
-        }
-
         // DELETE: api/Usuarios/5
-        [ResponseType(typeof(Usuario))]
+        [ResponseType(typeof(void))]
         public IHttpActionResult DeleteUsuario(int id)
         {
-            Usuario usuario = db.Usuario.Find(id);
-            if (usuario == null)
-            {
-                return NotFound();
-            }
-
-            db.Usuario.Remove(usuario);
-            db.SaveChanges();
-
-            return Ok(usuario);
+            return Eliminar<Usuario>(id, "Este usuario tiene compras registradas y no se puede eliminar.");
         }
 
-        protected override void Dispose(bool disposing)
+        private string Revisar(DatosDeUsuario datos, int id)
         {
-            if (disposing)
+            if (db.Usuario.Any(u => u.Correo == datos.Correo && u.Id != id))
             {
-                db.Dispose();
+                return "Ya existe un usuario con ese correo.";
             }
-            base.Dispose(disposing);
+            if (!db.Rol.Any(r => r.Id == datos.IdRol))
+            {
+                return "El rol no existe.";
+            }
+            return null;
         }
 
-        private bool UsuarioExists(int id)
+        private static void Copiar(DatosDeUsuario datos, Usuario usuario)
         {
-            return db.Usuario.Count(e => e.Id == id) > 0;
+            usuario.Correo = datos.Correo;
+            usuario.Nombre = datos.Nombre;
+            usuario.Apellido = datos.Apellido;
+            usuario.IdRol = datos.IdRol;
+            if (!string.IsNullOrEmpty(datos.Clave))
+            {
+                usuario.Clave = Crypto.HashPassword(datos.Clave);
+            }
         }
     }
 }

@@ -1,7 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Configuration;
 using System.Web.Http;
+using ApiGestion.Seguridad;
 
 namespace ApiGestion
 {
@@ -9,9 +8,8 @@ namespace ApiGestion
     {
         public static void Register(HttpConfiguration config)
         {
-            // Configuración y servicios de Web API
+            config.MessageHandlers.Add(new LlaveHandler(ConfigurationManager.AppSettings["LlaveApi"]));
 
-            // Rutas de Web API
             config.MapHttpAttributeRoutes();
 
             config.Routes.MapHttpRoute(
