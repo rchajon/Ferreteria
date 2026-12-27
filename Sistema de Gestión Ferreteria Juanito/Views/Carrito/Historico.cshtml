@@ -1,47 +1,38 @@
-﻿@model Sistema_de_Gestión_Ferreteria_Juanito.Models.Compra
+﻿@model List<Compra>
 
 @{
-    ViewBag.Title = "Histórico de Compras";
+    ViewBag.Title = "Mis compras";
 }
 
-<div class="container mt-5">
-    <h2 class="text-center text-primary fw-bold mb-4">📋 Histórico de Compras</h2>
+<h1 class="h3 mb-3">Mis compras</h1>
 
-    @if (Model.Compras != null && Model.Compras.Any())
-    {
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped shadow-sm">
-                <thead class="table-dark text-center">
-                    <tr>
-                        <th>#</th>
-                        <th>Nro Productos</th>
-                        <th>Tipo de Pago</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (int i = 0; i < Model.Compras.Count; i++)
-                    {
-                        var compra = Model.Compras[i];
-                        <tr class="text-center align-middle">
-                            <td>@(i + 1)</td>
-                            <td>@compra.NumProductos</td>
-                            <td>@compra.TipoPago</td>
-                            <td class="fw-bold text-success">@compra.Total.ToString("F2")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <div class="alert alert-info text-center" role="alert">
-            No se encontraron compras registradas.
-        </div>
-    }
+@if (!Model.Any())
+{
+    <p>Todavía no has comprado nada.</p>
+    @Html.ActionLink("Ir a la tienda", "Index", null, new { @class = "btn btn-primary" })
+    return;
+}
 
-    <div class="text-center mt-4">
-        <a href="@Url.Action("Index", "Carrito")" class="btn btn-outline-primary">🛒 Seguir Comprando</a>
-    </div>
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Compra</th>
+                <th class="text-end">Unidades</th>
+                <th>Tipo de pago</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var compra in Model)
+            {
+                <tr>
+                    <td>#@compra.Id</td>
+                    <td class="text-end">@compra.NumProductos</td>
+                    <td>@compra.TipoPago</td>
+                    <td class="text-end">@compra.Total.ToString("C")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>

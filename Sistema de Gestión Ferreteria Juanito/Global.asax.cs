@@ -13,15 +13,12 @@ namespace Sistema_de_Gestión_Ferreteria_Juanito
     {
         protected void Application_Start()
         {
-            // Configura Serilog
+            // Con una ruta relativa, IIS Express escribiría en su propia carpeta y no en la del proyecto.
             Log.Logger = new LoggerConfiguration()
-                .MinimumLevel.Debug()
-                .WriteTo.Console()
-                .WriteTo.File("logs/log.txt", rollingInterval: RollingInterval.Day)
+                .WriteTo.File(Server.MapPath("~/logs/log.txt"), rollingInterval: RollingInterval.Day)
                 .CreateLogger();
 
-            Log.Information("Application started");
-
+            Log.Information("La aplicación inició");
 
             AreaRegistration.RegisterAllAreas();
             FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
@@ -37,7 +34,7 @@ namespace Sistema_de_Gestión_Ferreteria_Juanito
 
         protected void Application_End()
         {
-            Log.Information("Solicitud finalizada");
+            Log.Information("La aplicación se detuvo");
             Log.CloseAndFlush();
         }
     }

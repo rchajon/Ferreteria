@@ -1,32 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Entity;
-using System.Data.Entity.Infrastructure;
+﻿using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Web.Http;
 using System.Web.Http.Description;
 using ApiGestion.Models;
 
 namespace ApiGestion.Controllers
 {
-    public class ProductosController : ApiController
+    public class ProductosController : ControladorBase
     {
-        private BDGestionFJ db = new BDGestionFJ();
-
         // GET: api/Productos
-        public IQueryable<Producto> GetProducto()
+        public IQueryable<Producto> GetProductos()
         {
-            return db.Producto;
+            return db.Producto.OrderBy(p => p.Nombre);
         }
 
         // GET: api/Productos/5
         [ResponseType(typeof(Producto))]
         public IHttpActionResult GetProducto(int id)
         {
-            Producto producto = db.Producto.Find(id);
+            var producto = db.Producto.Find(id);
             if (producto == null)
             {
                 return NotFound();
@@ -39,17 +32,26 @@ namespace ApiGestion.Controllers
         [ResponseType(typeof(void))]
         public IHttpActionResult PutProducto(int id, Producto producto)
         {
+            if (producto == null || id != producto.Id)
+            {
+                return BadRequest("El producto no coincide.");
+            }
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            if (id != producto.Id)
+            // Se cargan los valores actuales para que EF compare la existencia contra la de la base.
+            var actual = db.Producto.Find(id);
+            if (actual == null)
             {
-                return BadRequest();
+                return NotFound();
             }
 
-            db.Entry(producto).State = EntityState.Modified;
+            actual.Nombre = producto.Nombre;
+            actual.Descripcion = producto.Descripcion;
+            actual.Precio = producto.Precio;
+            actual.Stock = producto.Stock;
 
             try
             {
@@ -57,14 +59,7 @@ namespace ApiGestion.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!ProductoExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                return Conflicto("La existencia cambió mientras editabas. Vuelve a abrir el producto.");
             }
 
             return StatusCode(HttpStatusCode.NoContent);
@@ -74,7 +69,7 @@ namespace ApiGestion.Controllers
         [ResponseType(typeof(Producto))]
         public IHttpActionResult PostProducto(Producto producto)
         {
-            if (!ModelState.IsValid)
+            if (producto == null || !ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
@@ -86,33 +81,10 @@ namespace ApiGestion.Controllers
         }
 
         // DELETE: api/Productos/5
-        [ResponseType(typeof(Producto))]
+        [ResponseType(typeof(void))]
         public IHttpActionResult DeleteProducto(int id)
         {
-            Producto producto = db.Producto.Find(id);
-            if (producto == null)
-            {
-                return NotFound();
-            }
-
-            db.Producto.Remove(producto);
-            db.SaveChanges();
-
-            return Ok(producto);
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                db.Dispose();
-            }
-            base.Dispose(disposing);
-        }
-
-        private bool ProductoExists(int id)
-        {
-            return db.Producto.Count(e => e.Id == id) > 0;
+            return Eliminar<Producto>(id, "Este producto ya tiene ventas. Pon su existencia en cero para dejar de venderlo.");
         }
     }
 }

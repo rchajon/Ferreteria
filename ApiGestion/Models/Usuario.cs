@@ -1,4 +1,4 @@
-namespace ApiGestion.Models
+﻿namespace ApiGestion.Models
 {
     using Newtonsoft.Json;
     using System;
@@ -18,7 +18,7 @@ namespace ApiGestion.Models
         public int Id { get; set; }
 
         [Required]
-        [StringLength(30)]
+        [StringLength(150)]
         public string Correo { get; set; }
 
         [Required]
@@ -29,8 +29,10 @@ namespace ApiGestion.Models
         [StringLength(150)]
         public string Apellido { get; set; }
 
+        /// <summary>Hash de la clave, nunca la clave.</summary>
         [Required]
-        [StringLength(8)]
+        [StringLength(100)]
+        [JsonIgnore]
         public string Clave { get; set; }
 
         public int? IdRol { get; set; }

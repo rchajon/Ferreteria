@@ -1,71 +1,55 @@
-﻿using Newtonsoft.Json;
-using Serilog;
-using Sistema_de_Gestión_Ferreteria_Juanito.Models;
-using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Threading.Tasks;
-using System.Web;
 using System.Web.Mvc;
 using System.Web.Security;
+using Serilog;
+using Sistema_de_Gestión_Ferreteria_Juanito.Models;
+using Sistema_de_Gestión_Ferreteria_Juanito.Servicios;
 
 namespace Sistema_de_Gestión_Ferreteria_Juanito.Controllers
 {
+    [AllowAnonymous]
     public class CuentaController : Controller
     {
-        private static readonly HttpClient client = new HttpClient
-        {
-            BaseAddress = new Uri(ConfigurationManager.AppSettings["UrlApiGestion"]),
-            Timeout = TimeSpan.FromSeconds(30)
-        };
-
-        // GET: Cuenta
-        [HttpGet]
+        // GET: Cuenta/Login
         public ActionResult Login()
         {
             return View();
         }
 
+        // POST: Cuenta/Login
         [HttpPost]
-        public ActionResult Login(string correo, string clave)
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Login(string correo, string clave)
         {
-            Usuario usuario = new Usuario();
-            usuario = GetUsuario(correo, clave);
-
-            if (usuario != null)
+            Usuario usuario;
+            try
             {
-                Session["UserId"] = usuario.Id;
-                Session["UserNombre"] = usuario.Nombre + " " + usuario.Apellido;
-
-                Log.Information("Usuario inicia el sistema correctamente");
-                FormsAuthentication.SetAuthCookie(usuario.IdRol.ToString(), false);
-                return RedirectToAction("Index", "Home");
+                usuario = await ClienteApi.Consultar<Usuario>("Usuarios/Login", new { Correo = correo, Clave = clave });
+            }
+            catch (HttpRequestException ex)
+            {
+                Log.Error(ex, "No se pudo consultar la API al iniciar sesión");
+                ViewBag.Message = "No se pudo conectar con el servicio. Intenta de nuevo.";
+                return View();
             }
 
-            ViewBag.Message = "Credenciales incorrectas";
-            return View();
+            if (usuario == null)
+            {
+                Log.Warning("Intento de inicio de sesión fallido");
+                ViewBag.Message = "El correo o la clave no son correctos.";
+                return View();
+            }
+
+            Session["UserId"] = usuario.Id;
+            Session["UserNombre"] = usuario.Nombre + " " + usuario.Apellido;
+            FormsAuthentication.SetAuthCookie(usuario.IdRol.ToString(), false);
+            Log.Information("El usuario {IdUsuario} inició sesión", usuario.Id);
+
+            return RedirectToAction("Index", "Home");
         }
 
-        public Usuario GetUsuario(string correo, string clave)
-        {
-
-            string url = $"Usuarios?correo={correo}&clave={clave}";
-            HttpResponseMessage response = client.GetAsync(url).Result;
-
-            if (response.IsSuccessStatusCode)
-            {
-                string jsonContent = response.Content.ReadAsStringAsync().Result;
-                Usuario usuario = JsonConvert.DeserializeObject<Usuario>(jsonContent);
-                return usuario;
-            }
-            else
-            {
-                return null;
-            }
-        }
-
+        // GET: Cuenta/Logout
         public ActionResult Logout()
         {
             Session.Clear();
