@@ -1,14 +1,16 @@
-﻿<!DOCTYPE html>
-<html>
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <meta name="viewport" content="width=device-width" />
-    <title>Error</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Error · Ferretería Juanito</title>
 </head>
 <body>
-    <hgroup>
-        <h1>Error.</h1>
-        <h2>Error al procesar la solicitud.</h2>
-    </hgroup>
+    <h1>Algo salió mal</h1>
+    <p>No se pudo completar la solicitud. Comprueba que la API esté en ejecución e intenta de nuevo.</p>
+    <p><a href="@Url.Content("~/")">Volver al inicio</a></p>
 </body>
 </html>

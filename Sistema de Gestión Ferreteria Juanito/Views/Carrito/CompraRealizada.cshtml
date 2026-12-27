@@ -1,10 +1,10 @@
-﻿<div class="container text-center mt-5">
-    <h2 class="text-success fw-bold mb-3">✅ ¡Compra Realizada con Éxito!</h2>
-    <p class="lead">Gracias por tu compra. Tu pedido ha sido procesado correctamente.</p>
-    <p>Recibirás una confirmación en tu cuenta. Puedes revisar tus compras en el historial o seguir comprando.</p>
+﻿@{
+    ViewBag.Title = "Compra realizada";
+}
 
-    <div class="mt-4">
-        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">🏠 Volver al Inicio</a>
-        <a href="@Url.Action("Index", "Carrito")" class="btn btn-outline-success">🛍️ Seguir Comprando</a>
-    </div>
+<div class="text-center mt-5">
+    <h1 class="h3 text-success">Compra realizada</h1>
+    <p class="lead">Ya aparece en tus compras.</p>
+    @Html.ActionLink("Ver mis compras", "Historico", null, new { @class = "btn btn-primary" })
+    @Html.ActionLink("Volver a la tienda", "Index", null, new { @class = "btn btn-outline-secondary" })
 </div>

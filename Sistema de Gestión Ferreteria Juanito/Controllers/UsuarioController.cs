@@ -1,54 +1,19 @@
-﻿using Newtonsoft.Json;
-using Serilog;
-using Sistema_de_Gestión_Ferreteria_Juanito.Models;
-using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Net.Http;
-using System.Security.Claims;
-using System.Text;
-using System.Web;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Web.Mvc;
-using System.Web.Security;
+using Sistema_de_Gestión_Ferreteria_Juanito.Models;
+using Sistema_de_Gestión_Ferreteria_Juanito.Seguridad;
+using Sistema_de_Gestión_Ferreteria_Juanito.Servicios;
 
 namespace Sistema_de_Gestión_Ferreteria_Juanito.Controllers
 {
+    [SoloRol(Rol.Administrador)]
     public class UsuarioController : Controller
     {
-
-        private static readonly HttpClient client = new HttpClient
-        {
-            BaseAddress = new Uri(ConfigurationManager.AppSettings["UrlApiGestion"]),
-            Timeout = TimeSpan.FromSeconds(30)
-        };
         // GET: Usuario
-
-        [Authorize]
-        public ActionResult Index()
+        public async Task<ActionResult> Index()
         {
-            Usuario model = new Usuario();
-            model.Usuarios = GetUsuarios();
-            
-            return View(model);
-        }
-
-        public List<Usuario> GetUsuarios()
-        {
-
-            string url = $"Usuarios";
-            HttpResponseMessage response = client.GetAsync(url).Result;
-
-            if (response.IsSuccessStatusCode)
-            {
-                string jsonContent = response.Content.ReadAsStringAsync().Result;
-                List<Usuario> usuario = JsonConvert.DeserializeObject<List<Usuario>>(jsonContent);
-                return usuario;
-            }
-            else
-            {
-                return null;
-            }
+            return View(await ClienteApi.Obtener<List<Usuario>>("Usuarios"));
         }
 
         // GET: Usuario/Create
@@ -59,142 +24,78 @@ namespace Sistema_de_Gestión_Ferreteria_Juanito.Controllers
 
         // POST: Usuario/Create
         [HttpPost]
-        public ActionResult Create(Usuario newUsuario)
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Create(Usuario usuario)
         {
-            if (ModelState.IsValid)
+            if (string.IsNullOrEmpty(usuario.Clave))
             {
-                bool creado = CreateUsuario(newUsuario);
-                if (creado)
-                {
-                    return RedirectToAction("Index"); 
-                }
-                else
-                {
-                    ModelState.AddModelError("", "Error al crear el usuario.");
-                }
+                ModelState.AddModelError("Clave", "Escribe la clave.");
             }
-            return View(newUsuario);
-        }
+            if (!ModelState.IsValid)
+            {
+                return View(usuario);
+            }
 
-        private bool CreateUsuario(Usuario newUsuario)
-        {
-            string url = $"Usuarios";
-
-            try
-            {
-                string jsonContent = JsonConvert.SerializeObject(newUsuario);
-                HttpContent content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                HttpResponseMessage response = client.PostAsync(url, content).Result;
-                return response.IsSuccessStatusCode;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return false;
-            }
+            return Terminar(await ClienteApi.Crear("Usuarios", usuario), usuario, "El usuario se creó.");
         }
 
         // GET: Usuario/Edit/5
-        public ActionResult Edit(int id)
+        public async Task<ActionResult> Edit(int id)
         {
-            Usuario usuario = GetUsuarioById(id);
-            if (usuario == null)
-            {
-                return HttpNotFound();
-            }
-            return View(usuario);
+            return VerOError(await ClienteApi.Obtener<Usuario>($"Usuarios/{id}"));
         }
 
-        // Método para manejar la actualización del usuario
-        [HttpPost]
-        public ActionResult Edit(Usuario updatedUsuario)
-        {
-            if (ModelState.IsValid)
-            {
-                bool actualizado = ActualizarUsuario(updatedUsuario);
-                if (actualizado)
-                {
-                    return RedirectToAction("Index");
-                }
-                else
-                {
-                    ModelState.AddModelError("", "Error al actualizar el usuario.");
-                }
-            }
-            return View(updatedUsuario);
-        }
-
-        private bool ActualizarUsuario(Usuario updatedUsuario)
-        {
-            string url = $"Usuarios/{updatedUsuario.Id}";
-
-            try
-            {
-                string jsonContent = JsonConvert.SerializeObject(updatedUsuario);
-                HttpContent content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                HttpResponseMessage response = client.PutAsync(url, content).Result;
-                
-                return response.IsSuccessStatusCode;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return false;
-            }
-        }
-        public Usuario GetUsuarioById(int id)
-        {
-            string url = $"Usuarios/{id}";
-            try
-            {
-                HttpResponseMessage response = client.GetAsync(url).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonContent = response.Content.ReadAsStringAsync().Result;
-                    return JsonConvert.DeserializeObject<Usuario>(jsonContent);
-                }
-                else
-                {
-                    Log.Error("Ha ocurrido un error al obtener usuario");
-
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return null;
-            }
-        }
-
-       //GET Delete
-        public ActionResult Delete(int id)
-        {
-            Usuario usuario = GetUsuarioById(id);
-            if (usuario == null)
-            {
-                return HttpNotFound();
-            }
-            return View(usuario);
-        }
-
+        // POST: Usuario/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(int id)
+        public async Task<ActionResult> Edit(Usuario usuario)
         {
-            string url = $"Usuarios/{id}";
-
-            HttpResponseMessage response = client.DeleteAsync(url).GetAwaiter().GetResult();
-            if (response.IsSuccessStatusCode)
+            if (!ModelState.IsValid)
             {
-                TempData["Mensaje"] = "Usuario eliminado correctamente.";
-            }
-            else
-            {
-                TempData["Mensaje"] = "Error al eliminar el usuario.";
+                return View(usuario);
             }
 
-            return RedirectToAction(nameof(Index));
+            return Terminar(await ClienteApi.Actualizar($"Usuarios/{usuario.Id}", usuario), usuario, "El usuario se actualizó.");
+        }
+
+        // GET: Usuario/Delete/5
+        public async Task<ActionResult> Delete(int id)
+        {
+            return VerOError(await ClienteApi.Obtener<Usuario>($"Usuarios/{id}"));
+        }
+
+        // POST: Usuario/DeleteConfirmed/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> DeleteConfirmed(int id)
+        {
+            if (id == (int)Session["UserId"])
+            {
+                TempData["Error"] = "No puedes eliminar tu propia cuenta.";
+                return RedirectToAction("Index");
+            }
+
+            var resultado = await ClienteApi.Eliminar($"Usuarios/{id}");
+            TempData[resultado.Error == null ? "Mensaje" : "Error"] = resultado.Error ?? "El usuario se eliminó.";
+            return RedirectToAction("Index");
+        }
+
+        private ActionResult VerOError(Usuario usuario)
+        {
+            return usuario == null ? HttpNotFound() : (ActionResult)View(usuario);
+        }
+
+        /// <summary>Vuelve al listado, o al formulario con el motivo si la API no aceptó los datos.</summary>
+        private ActionResult Terminar(Resultado resultado, Usuario usuario, string mensaje)
+        {
+            if (resultado.Error != null)
+            {
+                ModelState.AddModelError("", resultado.Error);
+                return View(usuario);
+            }
+
+            TempData["Mensaje"] = mensaje;
+            return RedirectToAction("Index");
         }
     }
 }

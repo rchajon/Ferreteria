@@ -1,49 +1,19 @@
-﻿using Newtonsoft.Json;
-using Serilog;
-using Sistema_de_Gestión_Ferreteria_Juanito.Models;
-using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Web;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Web.Mvc;
+using Sistema_de_Gestión_Ferreteria_Juanito.Models;
+using Sistema_de_Gestión_Ferreteria_Juanito.Seguridad;
+using Sistema_de_Gestión_Ferreteria_Juanito.Servicios;
 
 namespace Sistema_de_Gestión_Ferreteria_Juanito.Controllers
 {
+    [SoloRol(Rol.Administrador)]
     public class ProductoController : Controller
     {
-        private static readonly HttpClient client = new HttpClient
-        { 
-            BaseAddress = new Uri(ConfigurationManager.AppSettings["UrlApiGestion"]),
-            Timeout = TimeSpan.FromSeconds(30)
-        };
-
-        // GET: Product
-        public ActionResult Index()
+        // GET: Producto
+        public async Task<ActionResult> Index()
         {
-            Producto model = new Producto();
-            model.Productos = GetProductos();
-            return View(model);
-        }
-
-        public List<Producto> GetProductos()
-        {
-
-            string url = $"Productos";
-            HttpResponseMessage response = client.GetAsync(url).Result;
-
-            if (response.IsSuccessStatusCode)
-            {
-                string jsonContent = response.Content.ReadAsStringAsync().Result;
-                List<Producto> Producto = JsonConvert.DeserializeObject<List<Producto>>(jsonContent);
-                return Producto;
-            }
-            else
-            {
-                return null;
-            }
+            return View(await ClienteApi.Obtener<List<Producto>>("Productos"));
         }
 
         // GET: Producto/Create
@@ -54,154 +24,68 @@ namespace Sistema_de_Gestión_Ferreteria_Juanito.Controllers
 
         // POST: Producto/Create
         [HttpPost]
-        public ActionResult Create(Producto newProducto)
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Create(Producto producto)
         {
-            try
+            if (!ModelState.IsValid)
             {
-                if (ModelState.IsValid)
-                {
-                    bool creado = CreateProducto(newProducto);
-                    if (creado)
-                    {
-                        return RedirectToAction("Index");
-                    }
-                    else
-                    {
-                        ModelState.AddModelError("", "Error al crear el Producto.");
-                    }
-                }
-                return View(newProducto);
-
-            }
-            catch (Exception ex)
-            {
-
-                Log.Error(ex, "Ha ocurrido un error");
-                return View("Error", ex);
+                return View(producto);
             }
 
-           
-        }
-
-        private bool CreateProducto(Producto newProducto)
-        {
-            string url = $"Productos";
-
-            try
-            {
-                string jsonContent = JsonConvert.SerializeObject(newProducto);
-                HttpContent content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                HttpResponseMessage response = client.PostAsync(url, content).Result;
-                return response.IsSuccessStatusCode;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return false;
-            }
+            return Terminar(await ClienteApi.Crear("Productos", producto), producto, "El producto se creó.");
         }
 
         // GET: Producto/Edit/5
-        public ActionResult Edit(int id)
+        public async Task<ActionResult> Edit(int id)
         {
-            Producto Producto = GetProductoById(id);
-            if (Producto == null)
-            {
-                return HttpNotFound();
-            }
-            return View(Producto);
+            return VerOError(await ClienteApi.Obtener<Producto>($"Productos/{id}"));
         }
 
-        // Método para manejar la actualización del Producto
-        [HttpPost]
-        public ActionResult Edit(Producto updatedProducto)
-        {
-            if (ModelState.IsValid)
-            {
-                bool actualizado = ActualizarProducto(updatedProducto);
-                if (actualizado)
-                {
-                    return RedirectToAction("Index");
-                }
-                else
-                {
-                    ModelState.AddModelError("", "Error al actualizar el Producto.");
-                }
-            }
-            return View(updatedProducto);
-        }
-
-        private bool ActualizarProducto(Producto updatedProducto)
-        {
-            string url = $"Productos/{updatedProducto.Id}";
-
-            try
-            {
-                string jsonContent = JsonConvert.SerializeObject(updatedProducto);
-                HttpContent content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                HttpResponseMessage response = client.PutAsync(url, content).Result;
-
-                return response.IsSuccessStatusCode;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return false;
-            }
-        }
-        public Producto GetProductoById(int id)
-        {
-            string url = $"Productos/{id}";
-            try
-            {
-                HttpResponseMessage response = client.GetAsync(url).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonContent = response.Content.ReadAsStringAsync().Result;
-                    return JsonConvert.DeserializeObject<Producto>(jsonContent);
-                }
-                else
-                {
-                    Log.Error("Ha ocurrido un error al obtener producto");
-
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Ha ocurrido un error");
-                return null;
-            }
-        }
-
-        //GET Delete
-        public ActionResult Delete(int id)
-        {
-            Producto Producto = GetProductoById(id);
-            if (Producto == null)
-            {
-                return HttpNotFound();
-            }
-            return View(Producto);
-        }
-
+        // POST: Producto/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(int id)
+        public async Task<ActionResult> Edit(Producto producto)
         {
-            string url = $"Productos/{id}";
-
-            HttpResponseMessage response = client.DeleteAsync(url).GetAwaiter().GetResult();
-            if (response.IsSuccessStatusCode)
+            if (!ModelState.IsValid)
             {
-                TempData["Mensaje"] = "Producto eliminado correctamente.";
-            }
-            else
-            {
-                TempData["Mensaje"] = "Error al eliminar el Producto.";
+                return View(producto);
             }
 
-            return RedirectToAction(nameof(Index));
+            return Terminar(await ClienteApi.Actualizar($"Productos/{producto.Id}", producto), producto, "El producto se actualizó.");
+        }
+
+        // GET: Producto/Delete/5
+        public async Task<ActionResult> Delete(int id)
+        {
+            return VerOError(await ClienteApi.Obtener<Producto>($"Productos/{id}"));
+        }
+
+        // POST: Producto/DeleteConfirmed/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> DeleteConfirmed(int id)
+        {
+            var resultado = await ClienteApi.Eliminar($"Productos/{id}");
+            TempData[resultado.Error == null ? "Mensaje" : "Error"] = resultado.Error ?? "El producto se eliminó.";
+            return RedirectToAction("Index");
+        }
+
+        private ActionResult VerOError(Producto producto)
+        {
+            return producto == null ? HttpNotFound() : (ActionResult)View(producto);
+        }
+
+        /// <summary>Vuelve al listado, o al formulario con el motivo si la API no aceptó los datos.</summary>
+        private ActionResult Terminar(Resultado resultado, Producto producto, string mensaje)
+        {
+            if (resultado.Error != null)
+            {
+                ModelState.AddModelError("", resultado.Error);
+                return View(producto);
+            }
+
+            TempData["Mensaje"] = mensaje;
+            return RedirectToAction("Index");
         }
     }
 }
