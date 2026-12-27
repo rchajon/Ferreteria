@@ -1,0 +1,27 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        solucion:
+          - ApiGestion/ApiGestion.sln
+          - Sistema de Gestión Ferreteria Juanito/Sistema de Gestión Ferreteria Juanito.sln
+    steps:
+      - uses: actions/checkout@v7
+      - uses: microsoft/setup-msbuild@v3
+      - uses: nuget/setup-nuget@v4
+      - name: Restaurar paquetes
+        run: nuget restore "${{ matrix.solucion }}"
+      - name: Compilar
+        run: msbuild "${{ matrix.solucion }}" /p:Configuration=Release /m /v:minimal
